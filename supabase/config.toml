@@ -1,0 +1,10 @@
+project_id = "breathewise"
+
+# Both functions are callable by signed-out visitors, so JWT verification is off
+# (this also works with Supabase's new publishable keys). They are protected by
+# input validation, an origin allow-list and rate limiting.
+[functions.ai-advisor]
+verify_jwt = false
+
+[functions.env-data]
+verify_jwt = false
