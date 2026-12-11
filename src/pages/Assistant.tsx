@@ -15,7 +15,7 @@ import { searchLocations } from '../services/geolocation';
 import type { ChatMessage, EnvironmentSnapshot, GeoLocation, Language } from '../types';
 import { buildAdvisorInput } from '../utils/aiInput';
 import { CATEGORIES, STANDARD_SHORT } from '../utils/aqi/categories';
-import { fmtDateTime, uid } from '../utils/format';
+import { fmtDateTime, staleBannerMessage, uid } from '../utils/format';
 import { guideReply } from '../utils/guide';
 
 interface Recognition {
@@ -107,6 +107,12 @@ export default function Assistant() {
         const f = fallback();
         reply = { ...f, content: `${lang === 'hi' ? 'AI अभी उपलब्ध नहीं है' : 'The AI is unavailable'} (${(e as Error).message})\n\n${f.content}` };
       }
+    }
+    const basedOn = r && snap
+      ? `Based on ${r.sourceLabel} reading from ${fmtDateTime(r.timestamp, snap.location.timezone)}.${staleBannerMessage(r) ? ` (${staleBannerMessage(r)})` : ''}`
+      : null;
+    if (basedOn) {
+      reply = { ...reply, content: `${basedOn}\n\n${reply.content}` };
     }
     update((d) => ({ chat: [...d.chat, { id: uid(), role: 'assistant' as const, createdAt: new Date().toISOString(), context, ...reply }].slice(-100) }));
     setBusy(false);

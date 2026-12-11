@@ -14,6 +14,10 @@ export interface AdvisorInput {
   severity_level: number;
   data_source: string;
   timestamp: string;
+  /** ISO 8601 measurement/valid time from the provider. */
+  measured_at?: string;
+  /** ISO 8601 time the snapshot was retrieved. */
+  retrieved_at?: string;
   /** Local clock time of the reading, e.g. "07:00". */
   local_time: string;
   pm25: number | null;
@@ -62,6 +66,8 @@ export function validateAdvisorInput(v: unknown): AdvisorInput | null {
   const w = v.weather;
   if (!str(v.location, 120) || typeof v.aqi !== 'number' || !(v.aqi >= 0 && v.aqi <= 1000)) return null;
   if (!str(v.aqi_standard, 60) || !str(v.aqi_category, 60) || !str(v.data_source, 120) || !str(v.timestamp, 40)) return null;
+  if (v.measured_at !== undefined && !str(v.measured_at, 40)) return null;
+  if (v.retrieved_at !== undefined && !str(v.retrieved_at, 40)) return null;
   if (typeof v.local_time !== 'string' || v.local_time.length > 10) return null;
   if (typeof v.severity_level !== 'number' || v.severity_level < 0 || v.severity_level > 5) return null;
   if (!numOrNull(v.pm25) || !numOrNull(v.pm10) || (v.pm_unit !== 'µg/m³' && v.pm_unit !== 'sub-index')) return null;
@@ -74,7 +80,10 @@ export function validateAdvisorInput(v: unknown): AdvisorInput | null {
   const wx = w as Obj | null;
   return {
     location: v.location, aqi: v.aqi, aqi_standard: v.aqi_standard, aqi_category: v.aqi_category,
-    severity_level: v.severity_level, data_source: v.data_source, timestamp: v.timestamp, local_time: v.local_time,
+    severity_level: v.severity_level, data_source: v.data_source, timestamp: v.timestamp,
+    ...(v.measured_at !== undefined ? { measured_at: v.measured_at } : {}),
+    ...(v.retrieved_at !== undefined ? { retrieved_at: v.retrieved_at } : {}),
+    local_time: v.local_time,
     pm25: v.pm25 as number | null, pm10: v.pm10 as number | null, pm_unit: v.pm_unit,
     weather: wx
       ? { temperature_c: wx.temperature_c as number | null, humidity_pct: wx.humidity_pct as number | null, wind_kmh: wx.wind_kmh as number | null }
@@ -241,6 +250,7 @@ Rules you must always follow:
 - Give general environmental and public-health guidance only. Never diagnose, never estimate a person's medical risk, never advise changing medication. Suggest a doctor for symptoms, and urgent care for severe breathing difficulty or chest pain.
 - Never say or imply that any action fully prevents exposure.
 - Use only numbers that appear in the supplied data. Do not invent, estimate, convert or calculate any other figure, and do not quote guideline limits.
+- State the data source and time when giving location-specific numbers. Never state a number that is not in the input.
 - If pm_unit is "sub-index", pm25 and pm10 are index points, not concentrations.
 - Without an indoor sensor you know nothing measured about indoor air. Never claim plants alone clean the air.
 - Route advice is an estimate, never a guaranteed clean route. Do not claim individual actions reduce citywide pollution.

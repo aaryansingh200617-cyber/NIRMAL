@@ -6,7 +6,8 @@ import { aiConfigured, getAiAdvice } from '../../services/gemini';
 import type { EnvironmentSnapshot } from '../../types';
 import { ruleAdvice } from '../../utils/advice';
 import { buildAdvisorInput } from '../../utils/aiInput';
-import { Disclaimer, ReadingMeta, Skeleton, Tag } from '../common';
+import { fmtDateTime, staleBannerMessage } from '../../utils/format';
+import { Disclaimer, Notice, ReadingMeta, Skeleton, Tag } from '../common';
 import { Button } from '../ui/button';
 import { Card, CardTitle } from '../ui/card';
 
@@ -57,8 +58,15 @@ export function AdvisoryCard({ snapshot }: { snapshot: EnvironmentSnapshot }) {
 
   if (!rules) return null;
   const advice = state.status === 'ai' ? state.output : rules;
+  const r = snapshot.reading!;
+  const staleMsg = staleBannerMessage(r);
+  const basedOn = `Based on ${r.sourceLabel} reading from ${fmtDateTime(r.timestamp, snapshot.location.timezone)}.`;
   // Data limitations known to the app are always shown, whatever the model says.
-  const limitations = [...new Set([...(state.status === 'ai' ? state.output.data_limitations : []), ...rules.data_limitations])];
+  const limitations = [...new Set([
+    ...(staleMsg ? [staleMsg] : []),
+    ...(state.status === 'ai' ? state.output.data_limitations : []),
+    ...rules.data_limitations,
+  ])];
 
   return (
     <Card aria-live="polite">
@@ -73,6 +81,8 @@ export function AdvisoryCard({ snapshot }: { snapshot: EnvironmentSnapshot }) {
         <div role="status" className="space-y-3"><p className="flex items-center gap-2 text-sm text-muted"><Loader2 className="size-4 animate-spin" />Preparing advice from validated data…</p><Skeleton className="h-20" /><Skeleton className="h-32" /></div>
       ) : (
         <>
+          {staleMsg && <Notice tone="warning" className="mb-3">{staleMsg}</Notice>}
+          <p className="mb-2 text-xs font-medium text-primary-dark">{basedOn}</p>
           {state.status === 'rules' && <p className="mb-3 text-xs text-muted">{state.reason}</p>}
           <p className="mb-4 text-base">{advice.air_quality_summary}</p>
           <div className="grid gap-3 lg:grid-cols-2">

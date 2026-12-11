@@ -25,6 +25,8 @@ export function buildAdvisorInput(
     severity_level: r.category.level,
     data_source: r.illustrative ? 'Illustrative sample data, not live' : r.sourceLabel,
     timestamp: r.timestamp,
+    measured_at: r.timestamp,
+    retrieved_at: r.retrievedAt ?? s.fetchedAt,
     local_time: fmtHour(r.timestamp, tz),
     pm25: round(pm('pm25')?.value),
     pm10: round(pm('pm10')?.value),
