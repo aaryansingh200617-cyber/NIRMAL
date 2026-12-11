@@ -45,10 +45,15 @@ export interface AqiReading {
   sourceKind: SourceKind;
   sourceLabel: string;
   sourceDetail: string;
+  stationId?: string;
   stationName?: string;
   distanceKm?: number;
-  /** ISO 8601 observation (or model valid) time. */
+  /** ISO 8601 observation (or model valid) time ("measured at"). */
   timestamp: string;
+  /** ISO 8601 time the app retrieved this snapshot ("retrieved at"). */
+  retrievedAt?: string;
+  /** True when loaded from the browser's saved-snapshot fallback. */
+  fromSavedFallback?: boolean;
   standard: AqiStandard;
   aqi: number | null;
   category: AqiCategory | null;

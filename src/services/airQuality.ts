@@ -158,10 +158,16 @@ export async function getSnapshot(
   }
   stations.sort((a, b) => a.distanceKm - b.distanceKm);
 
+  const fetchedAt = new Date().toISOString();
+  if (reading) reading = { ...reading, retrievedAt: fetchedAt };
+  for (const st of stations) {
+    if (st.reading) st.reading = { ...st.reading, retrievedAt: fetchedAt };
+  }
+
   return {
     location, standard, reading, attempts, stations, stationSeries, errors,
     series: model.series, weather: weather.current, weatherHours: weather.hours,
-    fetchedAt: new Date().toISOString(), illustrative: false,
+    fetchedAt, illustrative: false,
   };
 }
 

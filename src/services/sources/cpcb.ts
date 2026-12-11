@@ -44,6 +44,7 @@ export function cpcbReading(s: CpcbStation & { distanceKm?: number }, now = Date
       sourceKind: 'cpcb',
       sourceLabel: 'CPCB station',
       sourceDetail: 'Central Pollution Control Board real-time feed via data.gov.in. Provisional, unverified data.',
+      stationId: s.id,
       stationName: s.station,
       distanceKm: s.distanceKm,
       timestamp: s.lastUpdate,

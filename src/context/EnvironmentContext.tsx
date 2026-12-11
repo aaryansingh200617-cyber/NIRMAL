@@ -51,10 +51,16 @@ export function EnvironmentProvider({ children }: { children: ReactNode }) {
         return;
       }
       const saved = loadSavedSnapshot(location, standard);
+      const markedSaved = saved
+        ? {
+            ...saved,
+            reading: saved.reading ? { ...saved.reading, fromSavedFallback: true } : null,
+          }
+        : null;
       setState({
         key, loading: false,
-        snapshot: saved ?? snapshot,
-        notice: saved ? 'Live data could not be loaded. Showing the last saved reading; check its timestamp.' : null,
+        snapshot: markedSaved ?? snapshot,
+        notice: markedSaved ? 'Live data could not be loaded. Showing the last saved reading; check its timestamp.' : null,
       });
     }).catch((e: Error) => {
       if (id === request.current) setState({ key, snapshot: null, loading: false, notice: e.message });

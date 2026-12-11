@@ -71,10 +71,11 @@ export function sampleSnapshot(standard: AqiStandard, location: GeoLocation = SA
     reading: sampleReading(scaleNow * k, standard, timestamp, `Sample station ${letter}`),
   }));
   const w = weatherHours[1]!;
+  const fetchedAt = new Date(now).toISOString();
   return {
-    location, standard, reading: sampleReading(scaleNow, standard, timestamp, 'Sample station A'),
+    location, standard, reading: { ...sampleReading(scaleNow, standard, timestamp, 'Sample station A'), retrievedAt: fetchedAt },
     attempts: [{ source: 'sample', status: 'used', message: 'Demo mode is on. No live source was contacted.' }],
     weather: { temperature: w.temperature, humidity: w.humidity, windSpeed: w.windSpeed, windDirection: 290, weatherCode: 45, timestamp, sourceLabel: SAMPLE_LABEL, illustrative: true },
-    weatherHours, series, stationSeries: [], stations, errors: [], fetchedAt: new Date(now).toISOString(), illustrative: true,
+    weatherHours, series, stationSeries: [], stations, errors: [], fetchedAt, illustrative: true,
   };
 }

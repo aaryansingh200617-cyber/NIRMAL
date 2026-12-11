@@ -127,6 +127,7 @@ export function openaqReading(
     reading: {
       sourceKind: 'openaq', sourceLabel: 'OpenAQ measurement',
       sourceDetail: 'Station measurements aggregated by OpenAQ from the original data provider.',
+      stationId: String(station.id),
       stationName: station.name, distanceKm: distance, timestamp: new Date(end).toISOString(),
       standard, aqi, dominant, pollutants, missing, notes, category: categoryFor(aqi, standard), illustrative: false,
     },
