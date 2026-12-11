@@ -57,6 +57,16 @@ describe('AI schema', () => {
     expect(v).not.toHaveProperty('latitude');
     expect(validateAdvisorInput({ ...input, aqi: 'high' })).toBeNull();
   });
+  it('accepts valid measured_at and retrieved_at and rejects invalid ones', () => {
+    const withTimes = { ...input, measured_at: '2026-11-27T01:30:00Z', retrieved_at: '2026-11-27T02:00:00Z' };
+    const validated = validateAdvisorInput(withTimes);
+    expect(validated).not.toBeNull();
+    expect(validated?.measured_at).toBe('2026-11-27T01:30:00Z');
+    expect(validated?.retrieved_at).toBe('2026-11-27T02:00:00Z');
+    expect(validateAdvisorInput({ ...input, measured_at: 12345 })).toBeNull();
+    expect(validateAdvisorInput({ ...input, retrieved_at: '' })).toBeNull();
+    expect(unapprovedNumbers('AQI is 999 right now.', validated)).toEqual([999]);
+  });
   it('validates chat requests', () => {
     const ok = { message: 'hi', language: 'en', history: [], context: null, unavailable_reason: null, reference_categories: [] };
     expect(validateChatRequest(ok)).not.toBeNull();
