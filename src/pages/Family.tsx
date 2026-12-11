@@ -12,7 +12,7 @@ import { ACTIVITIES, SENSITIVITIES, toggle } from '../data/options';
 import type { FamilyMember, SeverityLevel } from '../types';
 import { activityVerdicts, effectiveLevel, healthRisk, type ActivityKey } from '../utils/advice';
 import { STANDARD_LABEL } from '../utils/aqi/categories';
-import { dayKey, fmtDateTime, uid } from '../utils/format';
+import { dayKey, fmtDateTime, fmtDateTimeFull, uid } from '../utils/format';
 
 const TYPES = [['parent', 'Parent'], ['child', 'Child'], ['senior', 'Senior'], ['adult', 'Adult']] as const;
 const blank = (): FamilyMember => ({ id: '', name: '', type: 'adult', activity: 'general', sensitivities: [] });
@@ -73,7 +73,7 @@ export default function Family() {
   const lang = prefs.language;
 
   const exportPdf = () => import('../utils/report').then(({ downloadReport }) => downloadReport(
-    'BreatheWise family plan',
+    'NIRMAL family plan',
     reading ? [`${reading.illustrative ? 'ILLUSTRATIVE, NOT LIVE. ' : ''}${snapshot!.location.name}: ${STANDARD_LABEL[reading.standard]} ${reading.aqi} (${reading.category?.label})`, `Source: ${reading.sourceLabel}, ${fmtDateTime(reading.timestamp, snapshot!.location.timezone)}`] : ['Current air data was unavailable.'],
     [
       ...members.map((m) => ({
@@ -85,7 +85,16 @@ export default function Family() {
       })),
       { heading: 'Emergency smog checklist', lines: SMOG.map((c) => `[ ] ${c}`) },
     ],
-    'breathewise-family-plan.pdf',
+    'nirmal-family-plan.pdf',
+    reading && snapshot
+      ? {
+          source: reading.sourceLabel,
+          station: reading.stationName,
+          measuredAt: fmtDateTimeFull(reading.timestamp, snapshot.location.timezone),
+          retrievedAt: fmtDateTimeFull(reading.retrievedAt ?? snapshot.fetchedAt, snapshot.location.timezone),
+          standard: STANDARD_LABEL[reading.standard],
+        }
+      : undefined,
   ));
 
   return (

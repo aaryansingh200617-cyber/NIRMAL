@@ -13,7 +13,7 @@ import { useApp } from '../context/AppContext';
 import type { EnvironmentSnapshot, PollutantId } from '../types';
 import { ruleAdvice, upcomingHours } from '../utils/advice';
 import { categoryFor, POLLUTANTS, STANDARD_LABEL } from '../utils/aqi/categories';
-import { dayKey, fmtDateTime, fmtHour } from '../utils/format';
+import { dayKey, fmtDateTime, fmtDateTimeFull, fmtHour } from '../utils/format';
 
 /** Daily summaries of the hourly series. */
 function daily(s: EnvironmentSnapshot) {
@@ -41,22 +41,37 @@ function report(s: EnvironmentSnapshot, prefs: Parameters<typeof ruleAdvice>[1])
   const r = s.reading!;
   const advice = ruleAdvice(s, { ...prefs, language: 'en' })!;
   const tz = s.location.timezone;
+  const measuredAt = fmtDateTimeFull(r.timestamp, tz);
+  const retrievedAt = fmtDateTimeFull(r.retrievedAt ?? s.fetchedAt, tz);
+  const station = r.stationName ? `${r.stationName}${r.distanceKm != null ? ` (${r.distanceKm} km)` : ''}` : undefined;
   return import('../utils/report').then(({ downloadReport }) => downloadReport(
-    `BreatheWise air report: ${s.location.name}`,
+    `NIRMAL air report: ${s.location.name}`,
     [
       `${r.illustrative ? 'ILLUSTRATIVE, NOT LIVE. ' : ''}${STANDARD_LABEL[r.standard]}: ${r.aqi} (${r.category?.label})`,
-      `Source: ${r.sourceLabel}${r.stationName ? `, ${r.stationName}` : ''}. Time: ${fmtDateTime(r.timestamp, tz)}`,
       `Generated: ${fmtDateTime(new Date().toISOString(), tz)}`,
     ],
     [
-      { heading: 'Pollutants', lines: r.pollutants.map((p) => `${POLLUTANTS[p.id].label}: ${Math.round(p.value * 100) / 100} ${p.unit} (${p.averaging})${p.quality === 'suspect' ? ' - SUSPECT, not used' : ''}`) },
+      {
+        heading: 'Pollutants',
+        lines: r.pollutants.map(
+          (p) =>
+            `${POLLUTANTS[p.id].label}: ${Math.round(p.value * 100) / 100} ${p.unit} (${p.averaging})${p.quality === 'suspect' ? ' - SUSPECT, not used' : ''} | Source: ${r.sourceLabel}${station ? `, ${station}` : ''} | Measured: ${measuredAt} | Retrieved: ${retrievedAt}`,
+        ),
+      },
       { heading: 'Precautions', lines: advice.health_precautions.map((i) => `- ${i.action} Why: ${i.why}`) },
       { heading: 'Outdoor activity', lines: [advice.outdoor_activity_advice] },
       { heading: 'Indoors', lines: advice.indoor_recommendations.map((i) => `- ${i.action} Why: ${i.why}`) },
       { heading: 'Next 12 hours: PM2.5 forecast (µg/m3)', lines: upcomingHours(s, 12).map((h) => `${fmtHour(h.time, tz, true)}: ${h.pm25}`) },
       { heading: 'Data limitations', lines: advice.data_limitations },
     ],
-    `breathewise-${dayKey(new Date().toISOString(), tz)}.pdf`,
+    `nirmal-${dayKey(new Date().toISOString(), tz)}.pdf`,
+    {
+      source: r.sourceLabel,
+      station,
+      measuredAt,
+      retrievedAt,
+      standard: STANDARD_LABEL[r.standard],
+    },
   ));
 }
 

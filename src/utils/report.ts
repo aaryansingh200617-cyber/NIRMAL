@@ -1,10 +1,23 @@
 /** PDF export (English, because the built-in PDF fonts cannot draw Devanagari). */
 export interface ReportSection { heading: string; lines: string[] }
+export interface ReportProvenance {
+  source: string;
+  station?: string;
+  measuredAt: string;
+  retrievedAt: string;
+  standard?: string;
+}
 
 const clean = (s: string) =>
   s.replace(/[₀-₉]/g, (d) => String(d.charCodeAt(0) - 0x2080)).replace(/[→]/g, '->').replace(/[−]/g, '-').replace(/[✓•]/g, '-').replace(/[^\x20-\x7E -ÿ–—‘’“”]/g, '');
 
-export async function downloadReport(title: string, subtitle: string[], sections: ReportSection[], filename: string) {
+export async function downloadReport(
+  title: string,
+  subtitle: string[],
+  sections: ReportSection[],
+  filename: string,
+  provenance?: ReportProvenance,
+) {
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   let y = 18;
@@ -18,6 +31,14 @@ export async function downloadReport(title: string, subtitle: string[], sections
     y += gap;
   };
   write(title, 18, true, 3);
+  if (provenance) {
+    write(
+      `Source: ${provenance.source}${provenance.station ? ` | Station: ${provenance.station}` : ''}${provenance.standard ? ` | Standard: ${provenance.standard}` : ''}`,
+      9,
+      true,
+    );
+    write(`Measured / Valid at: ${provenance.measuredAt} | Retrieved at: ${provenance.retrievedAt}`, 9, false, 2);
+  }
   subtitle.forEach((s) => write(s, 10));
   for (const s of sections) {
     y += 3;
