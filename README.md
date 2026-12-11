@@ -37,6 +37,23 @@ flowchart TD
 
 Every reading displays its **data source**, **timestamp**, and **AQI standard** (`CPCB`, `US EPA`, or `EU`).
 
+### Source and time transparency
+
+NIRMAL separates **Measured at / Valid at** (the time reported by the upstream provider) from **Retrieved at** (the time the app fetched the snapshot), and classifies reading freshness as **fresh** (≤ 60 min), **ageing** (61 min–3 h), or **stale** (> 3 h or saved-snapshot fallback).
+
+What **"measured at"** means for each provider:
+- **CPCB (`data.gov.in`)**: The `last_update` IST timestamp published by the monitoring station's real-time feed (representing the end of the latest 24-hour / 8-hour sub-index aggregation window).
+- **OpenAQ v3**: The `datetimeTo.utc` timestamp of the latest hourly sensor measurement used to compute the trailing 24-hour / 8-hour average.
+- **Open-Meteo (Copernicus CAMS)**: Not a physical measurement — labelled **"Model estimate for …"** or **"Forecast for …"** using the model's valid hour on a ~45 km grid (~11 km in Europe).
+- **Demo / Sample data**: Seeded demonstration values labelled **"Illustrative, not live."**
+
+### Known limitations
+- **Grid resolution of model fallback**: When no CPCB or OpenAQ station is within 25 km, Open-Meteo provides a regional model estimate (~45 km grid outside Europe), not a street-level sensor reading.
+- **CPCB feed structure**: The `data.gov.in` CPCB feed publishes pre-computed sub-indices (0–500), not raw pollutant concentrations in µg/m³, and requires at least 3 pollutants (including PM2.5 or PM10) to compute an official CPCB AQI.
+- **No indoor air sensor**: Indoor Air Optimizer recommendations are based solely on user answers and outdoor air conditions.
+- **CORS proxy for browser-direct CPCB**: Without a Supabase backend, browser-direct CPCB requests route through public CORS proxies (`allorigins` / `corsproxy.io`), which may occasionally rate-limit traffic.
+- **Medical disclaimer**: General environmental guidance, not medical advice. No action fully prevents exposure.
+
 ---
 
 ## Key Features
