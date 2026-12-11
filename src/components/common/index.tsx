@@ -4,7 +4,7 @@ import type { AqiCategory, AqiReading, EnvironmentSnapshot, SeverityLevel } from
 import { useApp } from '../../context/AppContext';
 import { HI_CATEGORY } from '../../utils/advice';
 import { STANDARD_LABEL } from '../../utils/aqi/categories';
-import { fmtDateTime, fmtTimeTz, freshness } from '../../utils/format';
+import { fmtDateTime, fmtDateTimeFull, fmtTimeTz, freshness } from '../../utils/format';
 import { cn } from '@/utils/cn';
 import { Card } from '../ui/card';
 
@@ -137,22 +137,153 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   );
 }
 
-/** Shows how the current source was chosen, including the ones that were skipped. */
+const PROVIDER_INFO = {
+  cpcb: {
+    provider: 'Central Pollution Control Board (CPCB) via data.gov.in',
+    dataset: 'Real-Time Air Quality Index (resource/3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69)',
+    url: 'https://www.data.gov.in/resource/real-time-air-quality-index-various-locations',
+  },
+  openaq: {
+    provider: 'OpenAQ',
+    dataset: 'OpenAQ v3 Hourly Station Measurements (/v3/locations, /v3/sensors/hours)',
+    url: 'https://openaq.org/',
+  },
+  model: {
+    provider: 'Open-Meteo & Copernicus Atmosphere Monitoring Service (CAMS)',
+    dataset: 'Open-Meteo Air Quality API (/v1/air-quality)',
+    url: 'https://open-meteo.com/',
+  },
+  forecast: {
+    provider: 'Open-Meteo & Copernicus Atmosphere Monitoring Service (CAMS)',
+    dataset: 'Open-Meteo Air Quality Forecast (/v1/air-quality)',
+    url: 'https://open-meteo.com/',
+  },
+  sample: {
+    provider: 'NIRMAL Demo Mode',
+    dataset: 'Seeded illustrative sample (no live provider contacted)',
+    url: '',
+  },
+} as const;
+
+const STANDARD_METHOD = {
+  cpcb: 'India NAQI: highest sub-index across at least 3 pollutants (including PM2.5 or PM10).',
+  us: 'US EPA AQI: highest sub-index across available criteria pollutants (24-h PM / 8-h O₃, CO).',
+  eu: 'European AQI: Copernicus CAMS index across PM2.5, PM10, NO₂, O₃ and SO₂.',
+} as const;
+
+/** Clear "Where this came from" provenance panel showing provider, timestamps, method, validation and skipped sources. */
 export function SourceTrail({ snapshot }: { snapshot: EnvironmentSnapshot }) {
   const names = { cpcb: 'CPCB station', openaq: 'OpenAQ measurement', model: 'Model estimate', forecast: 'Forecast', sample: 'Sample data' };
+  const r = snapshot.reading;
+  const tz = snapshot.location.timezone;
+  const info = r ? PROVIDER_INFO[r.sourceKind] : null;
+  const suspect = r?.pollutants.filter((p) => p.quality === 'suspect') ?? [];
+  const staleAttempts = snapshot.attempts.filter((a) => a.status === 'stale' || a.status === 'insufficient');
+  const windows = r
+    ? [...new Set(r.pollutants.map((p) => `${p.id.toUpperCase()}: ${p.averaging}`))]
+    : [];
+
   return (
-    <details className="text-sm">
-      <summary className="font-medium text-primary-dark">Why this data source?</summary>
-      <ol className="mt-2 space-y-1.5">
-        {snapshot.attempts.map((a) => (
-          <li key={a.source} className="flex flex-wrap items-baseline gap-2">
-            <Tag tone={a.status === 'used' ? 'green' : 'neutral'}>{a.status === 'used' ? '✓ Used' : a.status.replace('-', ' ')}</Tag>
-            <span className="font-medium">{names[a.source]}</span>
-            <span className="text-muted">{a.message}</span>
-          </li>
-        ))}
-      </ol>
-      {snapshot.reading && <p className="mt-2 text-xs text-muted">{snapshot.reading.sourceDetail}</p>}
+    <details className="rounded-2xl border border-line bg-bg/50 p-3 text-sm">
+      <summary className="cursor-pointer font-medium text-primary-dark focus-visible:outline-none">
+        Where this came from
+      </summary>
+      <div className="mt-3 space-y-3 text-xs sm:text-sm">
+        {r && info && (
+          <dl className="grid gap-2 sm:grid-cols-2">
+            <div>
+              <dt className="font-semibold text-ink">Provider & dataset</dt>
+              <dd className="text-muted">
+                {info.provider} — {info.dataset}{' '}
+                {info.url && (
+                  <a className="font-medium text-primary-dark underline" href={info.url} target="_blank" rel="noreferrer">
+                    Provider page
+                  </a>
+                )}
+              </dd>
+            </div>
+            {(r.stationName || r.stationId) && (
+              <div>
+                <dt className="font-semibold text-ink">Station</dt>
+                <dd className="text-muted">
+                  {r.stationName ?? 'Unnamed station'}
+                  {r.distanceKm != null ? ` · ${r.distanceKm} km away` : ''}
+                  {r.stationId ? ` · ID: ${r.stationId}` : ''}
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt className="font-semibold text-ink">{r.sourceKind === 'model' || r.sourceKind === 'forecast' ? 'Valid / model time' : 'Measured at'}</dt>
+              <dd className="text-muted">
+                <time dateTime={r.timestamp}>{fmtDateTimeFull(r.timestamp, tz)}</time>
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-ink">Retrieved at</dt>
+              <dd className="text-muted">
+                <time dateTime={r.retrievedAt ?? snapshot.fetchedAt}>{fmtDateTimeFull(r.retrievedAt ?? snapshot.fetchedAt, tz)}</time>
+                {r.fromSavedFallback && ' (saved-snapshot fallback)'}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-ink">AQI standard & method</dt>
+              <dd className="text-muted">{STANDARD_LABEL[snapshot.standard]} — {STANDARD_METHOD[snapshot.standard]}</dd>
+            </div>
+            {windows.length > 0 && (
+              <div>
+                <dt className="font-semibold text-ink">Averaging windows</dt>
+                <dd className="text-muted">{windows.join(' · ')}</dd>
+              </div>
+            )}
+          </dl>
+        )}
+
+        <div>
+          <p className="font-semibold text-ink">Validation checks</p>
+          <p className="text-muted">
+            Checks run: timestamp freshness (≤ 3 h), physical range/unit bounds, and cross-pollutant consistency (e.g. PM2.5 vs PM10).
+          </p>
+          {suspect.length > 0 ? (
+            <ul className="mt-1 list-disc space-y-0.5 pl-5 text-danger-ink">
+              {suspect.map((p) => (
+                <li key={p.id}>
+                  <strong>{p.id.toUpperCase()}</strong> flagged as suspect: {p.issues.join(' ')}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 text-primary-dark">No pollutants flagged as suspect.</p>
+          )}
+          {staleAttempts.length > 0 && (
+            <ul className="mt-1 list-disc space-y-0.5 pl-5 text-danger-ink">
+              {staleAttempts.map((a) => (
+                <li key={`${a.source}:${a.status}`}>
+                  <strong>{names[a.source]}</strong> ({a.status}): {a.message}
+                </li>
+              ))}
+            </ul>
+          )}
+          {r?.notes.map((n) => (
+            <p key={n} className="mt-1 text-muted">{n}</p>
+          ))}
+        </div>
+
+        <div>
+          <p className="mb-1 font-semibold text-ink">Source priority trail</p>
+          <ol className="space-y-1.5">
+            {snapshot.attempts.map((a) => (
+              <li key={a.source} className="flex flex-wrap items-baseline gap-2">
+                <Tag tone={a.status === 'used' ? 'green' : a.status === 'stale' || a.status === 'insufficient' ? 'warning' : 'neutral'}>
+                  {a.status === 'used' ? '✓ Used' : a.status.replace('-', ' ')}
+                </Tag>
+                <span className="font-medium">{names[a.source]}</span>
+                <span className="text-muted">{a.message}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        {r && <p className="text-xs text-muted">{r.sourceDetail}</p>}
+      </div>
     </details>
   );
 }
