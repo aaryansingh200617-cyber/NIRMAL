@@ -1,9 +1,10 @@
-import { HelpCircle } from 'lucide-react';
+import { HelpCircle, TriangleAlert } from 'lucide-react';
 import type { AqiReading, EnvironmentSnapshot } from '../../types';
 import { healthRisk } from '../../utils/advice';
 import { CATEGORIES, POLLUTANTS, SCALE_MAX, STANDARD_LABEL, STANDARD_SHORT } from '../../utils/aqi/categories';
+import { staleBannerMessage } from '../../utils/format';
 import { useApp } from '../../context/AppContext';
-import { CategoryBadge, ReadingMeta, SourceTrail, Tag } from '../common';
+import { CategoryBadge, Notice, ReadingMeta, SourceTrail, Tag } from '../common';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
 import { Dialog, DialogContent, DialogTrigger } from '../ui/dialog';
@@ -18,25 +19,38 @@ const arc = (from: number, to: number, r = 82) => {
   return `M ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2}`;
 };
 
-export function Gauge({ reading }: { reading: AqiReading }) {
+export function Gauge({ reading, stale = false }: { reading: AqiReading; stale?: boolean }) {
   const max = SCALE_MAX[reading.standard];
   const aqi = reading.aqi ?? 0;
   const cats = CATEGORIES[reading.standard];
   const frac = Math.min(1, aqi / max);
   const [mx, my] = polar(frac, 82);
   return (
-    <svg viewBox="0 0 200 112" className="w-full max-w-sm" role="img" aria-label={`${STANDARD_SHORT[reading.standard]} ${aqi}, ${reading.category?.label}, on a scale of 0 to ${max}`}>
-      {cats.map((c) => {
-        const a = Math.min(1, Math.max(0, c.min - 1) / max);
-        const b = Math.min(1, c.max / max);
-        return b > a ? <path key={c.label} d={arc(a + 0.004, b - 0.004)} stroke={c.color} strokeWidth={14} fill="none" opacity={c.level === reading.category?.level ? 1 : 0.4} /> : null;
-      })}
-      <circle cx={mx} cy={my} r={8} fill="#fff" stroke="#263b34" strokeWidth={4} />
-      <text x="100" y="86" textAnchor="middle" fontSize="40" fontWeight="700" fill="#263b34">{reading.aqi ?? '—'}</text>
-      <text x="100" y="102" textAnchor="middle" fontSize="10" fill="#51655d">{STANDARD_SHORT[reading.standard]}</text>
-      <text x="18" y="112" textAnchor="middle" fontSize="8" fill="#51655d">0</text>
-      <text x="182" y="112" textAnchor="middle" fontSize="8" fill="#51655d">{max}{reading.standard === 'eu' ? '+' : ''}</text>
-    </svg>
+    <div className="relative flex w-full max-w-sm flex-col items-center">
+      <svg
+        viewBox="0 0 200 112"
+        className={`w-full ${stale ? 'opacity-55' : ''}`}
+        role="img"
+        aria-label={`${STANDARD_SHORT[reading.standard]} ${aqi}, ${reading.category?.label}, on a scale of 0 to ${max}${stale ? ' (stale reading)' : ''}`}
+      >
+        {cats.map((c) => {
+          const a = Math.min(1, Math.max(0, c.min - 1) / max);
+          const b = Math.min(1, c.max / max);
+          return b > a ? <path key={c.label} d={arc(a + 0.004, b - 0.004)} stroke={c.color} strokeWidth={14} fill="none" opacity={c.level === reading.category?.level ? 1 : 0.4} /> : null;
+        })}
+        <circle cx={mx} cy={my} r={8} fill="#fff" stroke="#263b34" strokeWidth={4} />
+        <text x="100" y="86" textAnchor="middle" fontSize="40" fontWeight="700" fill="#263b34">{reading.aqi ?? '—'}</text>
+        <text x="100" y="102" textAnchor="middle" fontSize="10" fill="#51655d">{STANDARD_SHORT[reading.standard]}</text>
+        <text x="18" y="112" textAnchor="middle" fontSize="8" fill="#51655d">0</text>
+        <text x="182" y="112" textAnchor="middle" fontSize="8" fill="#51655d">{max}{reading.standard === 'eu' ? '+' : ''}</text>
+      </svg>
+      {stale && (
+        <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-warning bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-ink">
+          <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
+          Stale reading
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -73,14 +87,30 @@ export function AqiCard({ snapshot }: { snapshot: EnvironmentSnapshot }) {
   const { prefs } = useApp();
   const r = snapshot.reading!;
   const risk = r.category ? healthRisk(r.category.level, prefs, prefs.language) : null;
+  const staleMsg = staleBannerMessage(r);
+  const isStale = staleMsg !== null;
+  const failedStations = snapshot.attempts.filter(
+    (a) => (a.source === 'cpcb' || a.source === 'openaq') && (a.status === 'stale' || a.status === 'insufficient'),
+  );
   return (
     <Card className="grid gap-4 sm:gap-6 md:grid-cols-2" aria-label="Current air quality">
+      {staleMsg && (
+        <Notice tone="warning" className="md:col-span-2">
+          <strong>{staleMsg}</strong>
+        </Notice>
+      )}
+      {failedStations.length > 0 && (
+        <Notice tone="info" className="md:col-span-2">
+          <span className="font-semibold">Station validation note: </span>
+          {failedStations.map((a) => `${a.source === 'cpcb' ? 'CPCB' : 'OpenAQ'}: ${a.message}`).join(' · ')}
+        </Notice>
+      )}
       <div className="flex flex-col items-center text-center">
         <h2 className="mb-2 self-start text-base">Air quality now · {snapshot.location.name}</h2>
         <Dialog>
           <DialogTrigger asChild>
             <button type="button" className="flex w-full flex-col items-center rounded-2xl p-2 hover:bg-bg" aria-label="Explain this air quality reading">
-              <Gauge reading={r} />
+              <Gauge reading={r} stale={isStale} />
               {r.category && <CategoryBadge category={r.category} className="mt-2" />}
               <span className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-primary-dark"><HelpCircle className="size-4" aria-hidden />What does this mean?</span>
             </button>

@@ -106,6 +106,26 @@ export function freshness(
   return { ageMinutes: clamped, label: `Measured ${ago}`, level };
 }
 
+/** Returns a stale-reading warning banner message when a reading is > 3 h old or from saved fallback. */
+export function staleBannerMessage(
+  reading: Pick<AqiReading, 'timestamp' | 'sourceKind' | 'fromSavedFallback'>,
+  now = Date.now(),
+): string | null {
+  const f = freshness(reading, now);
+  if (f.level !== 'stale' && !reading.fromSavedFallback) return null;
+  if (f.ageMinutes == null) {
+    return 'This reading has an unknown measurement time. Check the source before acting on it.';
+  }
+  if (f.ageMinutes < 0) {
+    return 'This reading has a future timestamp. Check the time before acting on it.';
+  }
+  const hours = Math.max(1, Math.round(f.ageMinutes / 60));
+  if (f.ageMinutes >= 120) {
+    return `This reading is ${hours} hours old. Check the time before acting on it.`;
+  }
+  return `This saved reading is ${f.ageMinutes} min old (live data unavailable). Check the time before acting on it.`;
+}
+
 /** Hour of day (0-23) in a time zone. */
 export function hourIn(iso: string, timeZone?: string): number {
   const s = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso));
