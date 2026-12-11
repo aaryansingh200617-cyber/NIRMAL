@@ -18,17 +18,22 @@ export const cpcbDirectConfigured = !!DATA_GOV_KEY && !DATA_GOV_KEY.startsWith('
 // Cache the full national snapshot (small, ~200 KB) for 10 minutes.
 let cpcbCache: { at: number; value: Promise<CpcbStation[]> } | null = null;
 
-async function fetchPageWithProxy(url: string) {
-  const encoded = encodeURIComponent(url);
-  const proxies = [
+async function fetchPageWithProxy(params: URLSearchParams) {
+  const directUrl = `${CPCB_URL}?${params}`;
+  const encoded = encodeURIComponent(directUrl);
+  const candidates = [
+    `/api/cpcb?${params}`,
     `https://api.allorigins.win/raw?url=${encoded}`,
-    `https://corsproxy.io/?url=${encoded}`,
   ];
   let lastErr: unknown;
-  for (const proxyUrl of proxies) {
+  for (const proxyUrl of candidates) {
     try {
       const res = await fetch(proxyUrl, { signal: AbortSignal.timeout(15_000) });
+      const ct = res.headers.get('content-type') ?? '';
       if (!res.ok) throw new Error(`Upstream returned ${res.status}`);
+      if (proxyUrl.startsWith('/') && !ct.includes('json')) {
+        throw new Error('Local/Vercel proxy not available');
+      }
       return await res.json();
     } catch (e) {
       lastErr = e;
@@ -49,7 +54,7 @@ async function fetchAllStations(): Promise<CpcbStation[]> {
         limit: '1000',
         offset: String(offset),
       });
-      const body = await fetchPageWithProxy(`${CPCB_URL}?${params}`);
+      const body = await fetchPageWithProxy(params);
       const records: Record<string, unknown>[] = Array.isArray(body?.records) ? body.records : [];
       rows.push(...records);
       offset += records.length;

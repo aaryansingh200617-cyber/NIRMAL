@@ -27,9 +27,22 @@ type Any = any;
 
 async function getJson(path: string) {
   const headers: Record<string, string> = OPENAQ_KEY ? { 'X-API-Key': OPENAQ_KEY } : {};
-  const res = await fetch(`${BASE}${path}`, { headers, signal: AbortSignal.timeout(15_000) });
-  if (!res.ok) throw new Error(`OpenAQ returned ${res.status}`);
-  return res.json();
+  const candidates = [`/api/openaq${path}`, `${BASE}${path}`];
+  let lastErr: unknown;
+  for (const url of candidates) {
+    try {
+      const res = await fetch(url, { headers, signal: AbortSignal.timeout(15_000) });
+      const ct = res.headers.get('content-type') ?? '';
+      if (url.startsWith('/') && !ct.includes('json')) continue;
+      if (res.status === 401) throw new Error('OpenAQ API key was rejected (401).');
+      if (!res.ok) throw new Error(`OpenAQ returned ${res.status}`);
+      return await res.json();
+    } catch (e) {
+      lastErr = e;
+      if (e instanceof Error && e.message.includes('401')) throw e;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('OpenAQ request failed.');
 }
 
 async function fetchStations(lat: number, lon: number) {
