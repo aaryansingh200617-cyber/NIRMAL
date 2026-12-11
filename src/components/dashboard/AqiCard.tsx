@@ -1,8 +1,9 @@
-import { HelpCircle, TriangleAlert } from 'lucide-react';
+import { Check, Copy, HelpCircle, TriangleAlert } from 'lucide-react';
+import { useState } from 'react';
 import type { AqiReading, EnvironmentSnapshot } from '../../types';
 import { healthRisk } from '../../utils/advice';
 import { CATEGORIES, POLLUTANTS, SCALE_MAX, STANDARD_LABEL, STANDARD_SHORT } from '../../utils/aqi/categories';
-import { staleBannerMessage } from '../../utils/format';
+import { buildCitation, staleBannerMessage } from '../../utils/format';
 import { useApp } from '../../context/AppContext';
 import { CategoryBadge, Notice, ReadingMeta, SourceTrail, Tag } from '../common';
 import { Button } from '../ui/button';
@@ -85,6 +86,7 @@ export function Explanation({ snapshot }: { snapshot: EnvironmentSnapshot }) {
 
 export function AqiCard({ snapshot }: { snapshot: EnvironmentSnapshot }) {
   const { prefs } = useApp();
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
   const r = snapshot.reading!;
   const risk = r.category ? healthRisk(r.category.level, prefs, prefs.language) : null;
   const staleMsg = staleBannerMessage(r);
@@ -92,6 +94,18 @@ export function AqiCard({ snapshot }: { snapshot: EnvironmentSnapshot }) {
   const failedStations = snapshot.attempts.filter(
     (a) => (a.source === 'cpcb' || a.source === 'openaq') && (a.status === 'stale' || a.status === 'insufficient'),
   );
+
+  async function copyCitation() {
+    const text = buildCitation(snapshot, typeof window !== 'undefined' ? window.location.origin : undefined);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyStatus('copied');
+      setTimeout(() => setCopyStatus('idle'), 3000);
+    } catch {
+      setCopyStatus('error');
+      setTimeout(() => setCopyStatus('idle'), 3000);
+    }
+  }
   return (
     <Card className="grid gap-4 sm:gap-6 md:grid-cols-2" aria-label="Current air quality">
       {staleMsg && (
@@ -135,28 +149,41 @@ export function AqiCard({ snapshot }: { snapshot: EnvironmentSnapshot }) {
         <ReadingMeta reading={r} timeZone={snapshot.location.timezone} units="index points" />
         {r.sourceKind === 'model' && <p className="text-xs text-muted">Modelled over a wide area (about 45 km grid outside Europe). Not a street-level measurement.</p>}
         <SourceTrail snapshot={snapshot} />
-        <Dialog>
-          <DialogTrigger asChild><Button variant="outline" size="sm" className="self-start">How is this calculated?</Button></DialogTrigger>
-          <DialogContent title="Calculation details">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[20rem] text-left text-sm">
-                <thead><tr className="text-muted"><th className="py-1 pr-2">Pollutant</th><th className="pr-2">Value used</th><th className="pr-2">Basis</th><th>Sub-index</th></tr></thead>
-                <tbody>
-                  {r.pollutants.map((p) => (
-                    <tr key={p.id} className="border-t border-line">
-                      <td className="py-1.5 pr-2 font-medium">{POLLUTANTS[p.id].label}</td>
-                      <td className="pr-2 tabular-nums">{Math.round(p.value * 10) / 10} {p.unit === 'sub-index' ? 'index' : p.unit}</td>
-                      <td className="pr-2 text-muted">{p.averaging}</td>
-                      <td className="tabular-nums">{p.quality === 'suspect' ? 'excluded' : (p.subIndex ?? '—')}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {r.notes.map((n) => <p key={n} className="mt-2 text-sm text-muted">{n}</p>)}
-            <div className="mt-3"><ReadingMeta reading={r} timeZone={snapshot.location.timezone} /></div>
-          </DialogContent>
-        </Dialog>
+        <div className="flex flex-wrap items-center gap-2">
+          <Dialog>
+            <DialogTrigger asChild><Button variant="outline" size="sm">How is this calculated?</Button></DialogTrigger>
+            <DialogContent title="Calculation details">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[20rem] text-left text-sm">
+                  <thead><tr className="text-muted"><th className="py-1 pr-2">Pollutant</th><th className="pr-2">Value used</th><th className="pr-2">Basis</th><th>Sub-index</th></tr></thead>
+                  <tbody>
+                    {r.pollutants.map((p) => (
+                      <tr key={p.id} className="border-t border-line">
+                        <td className="py-1.5 pr-2 font-medium">{POLLUTANTS[p.id].label}</td>
+                        <td className="pr-2 tabular-nums">{Math.round(p.value * 10) / 10} {p.unit === 'sub-index' ? 'index' : p.unit}</td>
+                        <td className="pr-2 text-muted">{p.averaging}</td>
+                        <td className="tabular-nums">{p.quality === 'suspect' ? 'excluded' : (p.subIndex ?? '—')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {r.notes.map((n) => <p key={n} className="mt-2 text-sm text-muted">{n}</p>)}
+              <div className="mt-3"><ReadingMeta reading={r} timeZone={snapshot.location.timezone} /></div>
+            </DialogContent>
+          </Dialog>
+          <Button variant="outline" size="sm" onClick={() => void copyCitation()}>
+            {copyStatus === 'copied' ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+            {copyStatus === 'copied' ? 'Copied' : 'Copy citation'}
+          </Button>
+          <span role="status" aria-live="polite" className="text-xs text-muted">
+            {copyStatus === 'copied'
+              ? 'Citation copied to clipboard.'
+              : copyStatus === 'error'
+                ? 'Could not access clipboard.'
+                : ''}
+          </span>
+        </div>
       </div>
     </Card>
   );

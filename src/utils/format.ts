@@ -1,4 +1,5 @@
-import type { AqiReading } from '../types';
+import type { AqiReading, EnvironmentSnapshot } from '../types';
+import { STANDARD_LABEL } from './aqi/categories';
 
 export const fmtNum = (v: number | null | undefined, digits = 0) =>
   v == null || !Number.isFinite(v) ? '—' : v.toLocaleString('en-IN', { maximumFractionDigits: digits });
@@ -124,6 +125,36 @@ export function staleBannerMessage(
     return `This reading is ${hours} hours old. Check the time before acting on it.`;
   }
   return `This saved reading is ${f.ageMinutes} min old (live data unavailable). Check the time before acting on it.`;
+}
+
+/** Formats a plain-text citation for an environment snapshot. */
+export function buildCitation(snapshot: EnvironmentSnapshot, appUrl?: string): string {
+  const r = snapshot.reading;
+  if (!r) {
+    return `${snapshot.location.name}: No current AQI reading. Retrieved ${fmtTimeTz(snapshot.fetchedAt, snapshot.location.timezone)}.${appUrl ? ` ${appUrl}` : ''}`;
+  }
+  const tz = snapshot.location.timezone;
+  const std = STANDARD_LABEL[r.standard];
+  const cat = r.category ? ` (${r.category.label})` : '';
+  const station = r.stationName
+    ? ` ${r.stationName}${r.distanceKm != null ? `, ${r.distanceKm} km away` : ''}`
+    : '';
+  const timeVerb =
+    r.sourceKind === 'model'
+      ? `Model estimate for ${fmtDateTimeFull(r.timestamp, tz)}`
+      : r.sourceKind === 'forecast'
+        ? `Forecast for ${fmtDateTimeFull(r.timestamp, tz)}`
+        : `Measured ${fmtDateTimeFull(r.timestamp, tz)}`;
+  const retrieved = `Retrieved ${fmtTimeTz(r.retrievedAt ?? snapshot.fetchedAt, tz)}`;
+  const parts = [
+    `${snapshot.location.name}: ${std} ${r.aqi ?? '—'}${cat}.`,
+    ...(r.illustrative ? ['Illustrative, not live.'] : []),
+    `Source: ${r.sourceLabel}${station}.`,
+    `${timeVerb}.`,
+    `${retrieved}.`,
+    ...(appUrl ? [appUrl] : []),
+  ];
+  return parts.join(' ');
 }
 
 /** Hour of day (0-23) in a time zone. */
