@@ -1,10 +1,10 @@
-import { AlertTriangle, CircleAlert, CircleCheck, Info, OctagonAlert, TriangleAlert, Wind, type LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { AlertTriangle, CircleAlert, CircleCheck, Clock, Info, OctagonAlert, TriangleAlert, Wind, type LucideIcon } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { AqiCategory, AqiReading, EnvironmentSnapshot, SeverityLevel } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { HI_CATEGORY } from '../../utils/advice';
 import { STANDARD_LABEL } from '../../utils/aqi/categories';
-import { fmtDateTime } from '../../utils/format';
+import { fmtDateTime, fmtTimeTz, freshness } from '../../utils/format';
 import { cn } from '@/utils/cn';
 import { Card } from '../ui/card';
 
@@ -29,17 +29,62 @@ export function Tag({ children, tone = 'neutral' }: { children: ReactNode; tone?
   return <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium', tones[tone])}>{children}</span>;
 }
 
-/** Source, timestamp and standard: required next to every reading. */
+function useMinuteTick() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+  return now;
+}
+
+const FRESHNESS_ICON = {
+  fresh: CircleCheck,
+  ageing: Clock,
+  stale: TriangleAlert,
+} as const;
+
+const FRESHNESS_TONE = {
+  fresh: 'text-primary-dark',
+  ageing: 'text-ink',
+  stale: 'text-danger-ink font-semibold',
+} as const;
+
+/** Source, station, relative age, measured/retrieved timestamps, standard & units: required next to every reading. */
 export function ReadingMeta({ reading, timeZone, units, className }: { reading: AqiReading; timeZone?: string; units?: string; className?: string }) {
+  const now = useMinuteTick();
+  const f = freshness(reading, now, timeZone);
+  const FreshIcon = FRESHNESS_ICON[f.level];
+  const isModelOrForecast = reading.sourceKind === 'model' || reading.sourceKind === 'forecast';
   return (
-    <p className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted', className)}>
+    <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted', className)}>
       <Tag tone={reading.illustrative ? 'warning' : 'neutral'}>{reading.sourceLabel}</Tag>
-      <span>{reading.sourceKind === 'model' ? 'Valid' : 'Updated'} <time dateTime={reading.timestamp}>{fmtDateTime(reading.timestamp, timeZone)}</time></span>
+      {reading.stationName && (
+        <span>
+          {reading.stationName}
+          {reading.distanceKm != null ? ` (${reading.distanceKm} km)` : ''}
+        </span>
+      )}
+      <span className={cn('inline-flex items-center gap-1', FRESHNESS_TONE[f.level])}>
+        <FreshIcon className="size-3.5 shrink-0" aria-hidden />
+        <span>{f.label}</span>
+      </span>
+      <span>
+        · {isModelOrForecast ? 'Valid' : 'Measured'}{' '}
+        <time dateTime={reading.timestamp}>{fmtDateTime(reading.timestamp, timeZone)}</time>
+      </span>
+      {reading.retrievedAt && (
+        <span>
+          · Retrieved <time dateTime={reading.retrievedAt}>{fmtTimeTz(reading.retrievedAt, timeZone)}</time>
+        </span>
+      )}
       <span>· {STANDARD_LABEL[reading.standard]}</span>
       {units && <span>· {units}</span>}
-    </p>
+    </div>
   );
 }
+
+export const Provenance = ReadingMeta;
 
 export const Skeleton = ({ className }: { className?: string }) => <div className={cn('animate-pulse rounded-2xl bg-line/70', className)} aria-hidden />;
 

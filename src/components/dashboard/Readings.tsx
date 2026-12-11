@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { EnvironmentSnapshot, PollutantId, SeriesPoint } from '../../types';
 import { POLLUTANTS, STANDARD_LABEL } from '../../utils/aqi/categories';
 import { fmtDateTime, fmtNum } from '../../utils/format';
-import { Tag } from '../common';
+import { ReadingMeta, Tag } from '../common';
 import { Card, CardTitle } from '../ui/card';
 
 export function PollutantCard({ snapshot, id }: { snapshot: EnvironmentSnapshot; id: PollutantId }) {
@@ -25,7 +25,12 @@ export function PollutantCard({ snapshot, id }: { snapshot: EnvironmentSnapshot;
           ) : (
             <p className="mt-1 text-xs text-muted">{p.averaging}{p.latest != null ? ` · latest hour ${fmtNum(p.latest, digits)}` : ''}{p.unit !== 'sub-index' && p.subIndex != null ? ` · sub-index ${p.subIndex}` : ''}</p>
           )}
-          <p className="mt-2 text-xs text-muted"><Tag tone={r.illustrative ? 'warning' : 'neutral'}>{r.sourceLabel}</Tag> {fmtDateTime(r.timestamp, snapshot.location.timezone)} · {STANDARD_LABEL[r.standard]}</p>
+          <ReadingMeta
+            reading={r}
+            timeZone={snapshot.location.timezone}
+            units={p.unit === 'sub-index' ? 'sub-index (0–500)' : p.unit}
+            className="mt-2"
+          />
         </>
       ) : (
         <>

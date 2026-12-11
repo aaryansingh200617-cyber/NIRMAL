@@ -14,7 +14,7 @@ import { ChartLine } from 'lucide-react';
 import type { AqiStandard, EnvironmentSnapshot, SeriesPoint } from '../../types';
 import { CATEGORIES, categoryFor, STANDARD_LABEL, STANDARD_SHORT } from '../../utils/aqi/categories';
 import { fmtHour } from '../../utils/format';
-import { EmptyState, Tag } from '../common';
+import { EmptyState, ReadingMeta } from '../common';
 import { Card, CardTitle } from '../ui/card';
 import { Segmented } from '../ui/tabs';
 
@@ -199,6 +199,20 @@ export function TrendChart({ snapshot, title, past, ahead, allowStation = true }
   const showFuture = ahead > 0 && !useStation && win !== 'past';
   const multiDay = past + ahead > 60;
   const canFilterWindow = past > 0 && ahead > 0 && !useStation;
+  const chartReading = snapshot.reading
+    ? {
+        ...snapshot.reading,
+        sourceKind: snapshot.illustrative
+          ? ('sample' as const)
+          : useStation
+            ? ('openaq' as const)
+            : past === 0 && ahead > 0
+              ? ('forecast' as const)
+              : ('model' as const),
+        sourceLabel: label,
+        retrievedAt: snapshot.reading.retrievedAt ?? snapshot.fetchedAt,
+      }
+    : null;
 
   const pinnedAqi = pinned ? (pinned.aqi ?? pinned.aqiF) : null;
   const pinnedCat = pinnedAqi != null ? categoryFor(Math.round(pinnedAqi), snapshot.standard) : null;
@@ -219,14 +233,17 @@ export function TrendChart({ snapshot, title, past, ahead, allowStation = true }
         {title}
       </CardTitle>
 
-      <p className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted">
-        <Tag tone={snapshot.illustrative ? 'warning' : 'neutral'}>{label}</Tag>
-        <span>
-          {unit} · {STANDARD_LABEL[snapshot.standard]} · times in {tz ?? 'local time'} · loaded{' '}
-          {fmtHour(snapshot.fetchedAt, tz)}
-        </span>
-        {showFuture && <span>· dashed = forecast</span>}
-      </p>
+      <div className="mb-3 space-y-1">
+        {chartReading ? (
+          <ReadingMeta reading={chartReading} timeZone={tz} units={unit} />
+        ) : (
+          <p className="text-xs text-muted">
+            {label} · {unit} · {STANDARD_LABEL[snapshot.standard]} · times in {tz ?? 'local time'} · retrieved{' '}
+            {fmtHour(snapshot.fetchedAt, tz)}
+          </p>
+        )}
+        {showFuture && <p className="text-xs text-muted">Dashed line = forecast.</p>}
+      </div>
 
       {/* Interactive source & time-window controls */}
       {(hasStation || canFilterWindow) && (

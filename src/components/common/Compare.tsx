@@ -3,10 +3,9 @@ import { useApp } from '../../context/AppContext';
 import { useEnvironment } from '../../context/EnvironmentContext';
 import { placeKey, type ComparedPlace } from '../../hooks/useComparison';
 import { STANDARD_SHORT } from '../../utils/aqi/categories';
-import { fmtDateTime } from '../../utils/format';
 import { Button } from '../ui/button';
 import { Card, CardTitle } from '../ui/card';
-import { CategoryBadge, Tag } from '.';
+import { CategoryBadge, ReadingMeta } from '.';
 import { LocationSearch } from './Location';
 
 export function CompareCard({ rows }: { rows: ComparedPlace[] }) {
@@ -47,7 +46,7 @@ export function CompareCard({ rows }: { rows: ComparedPlace[] }) {
                       {row.status === 'loading' ? 'Loading…' : r?.category ? <><span className="mr-2 font-bold tabular-nums">{r.aqi}</span><CategoryBadge category={r.category} className="text-xs" /><span className="mt-1 block text-xs text-muted">{STANDARD_SHORT[r.standard]}</span></> : <span className="text-muted">No data</span>}
                     </td>
                     <td className="py-2 pr-2 tabular-nums">{pm('pm25')}<br />{pm('pm10')}</td>
-                    <td className="py-2 pr-2 text-xs">{r ? <><Tag tone={r.illustrative ? 'warning' : 'neutral'}>{r.sourceLabel}</Tag><span className="mt-1 block text-muted">{fmtDateTime(r.timestamp, row.location.timezone)}</span></> : '—'}</td>
+                    <td className="py-2 pr-2 text-xs">{r ? <ReadingMeta reading={r} timeZone={row.location.timezone} units="index points" /> : '—'}</td>
                     <td className="py-2">{!row.current && !demo && <Button variant="ghost" size="icon" aria-label={`Remove ${row.location.name}`} onClick={() => setPrefs({ comparePlaces: prefs.comparePlaces.filter((p) => placeKey(p) !== placeKey(row.location)) })}><X /></Button>}</td>
                   </tr>
                 );
