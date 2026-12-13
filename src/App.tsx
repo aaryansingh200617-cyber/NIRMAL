@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import { PageSkeleton } from './components/common';
 import AppLayout, { Logo } from './components/layout/AppLayout';
 import { AppProvider } from './context/AppContext';
 import { EnvironmentProvider } from './context/EnvironmentContext';
@@ -82,7 +83,7 @@ export default function App() {
       <BrowserRouter>
         <AppProvider>
           <EnvironmentProvider>
-            <Suspense fallback={<p className="p-8 text-center text-muted" role="status">Loading…</p>}>
+            <Suspense fallback={<PageSkeleton />}>
               <Routes>
                 <Route path="/" element={<Landing />} />
                 <Route path="/login" element={<Navigate to="/app" replace />} />

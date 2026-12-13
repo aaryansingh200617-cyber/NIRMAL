@@ -16,7 +16,7 @@ export interface UserData {
 
 export const defaultPreferences = (): Preferences => ({
   displayName: '', audience: 'adult', activity: 'general', sensitivities: [], language: 'en', standard: null,
-  largeText: false, alertsEnabled: false, alertThreshold: 201, location: null, comparePlaces: [], onboarded: false,
+  largeText: false, reduceMotion: null, alertsEnabled: false, alertThreshold: 201, location: null, comparePlaces: [], onboarded: false,
 });
 export const emptyData = (): UserData => ({
   preferences: defaultPreferences(), family: [], chat: [], alerts: [], activities: [], indoor: null, trips: [], checklist: {}, smogMode: false,

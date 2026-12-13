@@ -1,9 +1,10 @@
 import { Check, Copy, HelpCircle, TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AqiReading, EnvironmentSnapshot } from '../../types';
 import { healthRisk } from '../../utils/advice';
 import { CATEGORIES, POLLUTANTS, SCALE_MAX, STANDARD_LABEL, STANDARD_SHORT } from '../../utils/aqi/categories';
 import { buildCitation, staleBannerMessage } from '../../utils/format';
+import { useReducedMotion } from '../../utils/motion';
 import { useApp } from '../../context/AppContext';
 import { CategoryBadge, Notice, ReadingMeta, SourceTrail, Tag } from '../common';
 import { Button } from '../ui/button';
@@ -24,7 +25,36 @@ export function Gauge({ reading, stale = false }: { reading: AqiReading; stale?:
   const max = SCALE_MAX[reading.standard];
   const aqi = reading.aqi ?? 0;
   const cats = CATEGORIES[reading.standard];
-  const frac = Math.min(1, aqi / max);
+  const targetFrac = Math.min(1, aqi / max);
+  const reduced = useReducedMotion();
+  const [frac, setFrac] = useState(reduced ? targetFrac : 0);
+  const currentFrac = useRef(reduced ? targetFrac : 0);
+  const hasAnimated = useRef(false);
+
+  useEffect(() => {
+    if (reduced || typeof requestAnimationFrame === 'undefined') {
+      currentFrac.current = targetFrac;
+      setFrac(targetFrac);
+      hasAnimated.current = true;
+      return;
+    }
+    const from = hasAnimated.current ? currentFrac.current : 0;
+    const duration = hasAnimated.current ? 240 : 700;
+    hasAnimated.current = true;
+    const start = performance.now();
+    let raf = 0;
+    const step = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const next = from + (targetFrac - from) * eased;
+      currentFrac.current = next;
+      setFrac(next);
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [targetFrac, reduced]);
+
   const [mx, my] = polar(frac, 82);
   return (
     <div className="relative flex w-full max-w-sm flex-col items-center">

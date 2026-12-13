@@ -10,11 +10,13 @@ import { useApp } from '../context/AppContext';
 import { useEnvironment } from '../context/EnvironmentContext';
 import { aiConfigured } from '../services/gemini';
 import { useInstallPrompt } from '../utils/pwa';
+import { isMotionReduced, useOsReducedMotion } from '../utils/motion';
 
 export default function Settings() {
   const { prefs, setPrefs, demo, setDemo, data, resetData } = useApp();
   const { location, setLocation } = useEnvironment();
   const { canInstall, isIos, install } = useInstallPrompt();
+  const osReduced = useOsReducedMotion();
 
   function exportData() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -35,6 +37,12 @@ export default function Settings() {
             <CardTitle>Display and accessibility</CardTitle>
             <div className="space-y-4">
               <Switch label="Accessibility mode" hint="Larger text and stronger contrast." checked={prefs.largeText} onChange={(largeText) => setPrefs({ largeText })} />
+              <Switch
+                label="Reduce motion"
+                hint="Disables animations and skeleton shimmer. Follows your device setting by default."
+                checked={isMotionReduced(prefs.reduceMotion, osReduced)}
+                onChange={(reduceMotion) => setPrefs({ reduceMotion })}
+              />
               <StandardField />
             </div>
           </Card>

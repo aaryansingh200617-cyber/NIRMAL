@@ -7,6 +7,7 @@ import { emptyData, loadLocal, loadRemote, pushRemote, removeLocal, saveLocal, t
 import type { Preferences } from '../types';
 import { dayKey, uid } from '../utils/format';
 import { DEFAULT_ANSWERS } from '../utils/indoor';
+import { isMotionReduced, useOsReducedMotion } from '../utils/motion';
 
 const DEMO_KEY = 'bw:demo';
 const readDemo = () => {
@@ -156,10 +157,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const prefs = store.data.preferences;
+  const osReduced = useOsReducedMotion();
   useEffect(() => {
     document.documentElement.classList.toggle('a11y', prefs.largeText);
+    document.documentElement.classList.toggle('reduce-motion', isMotionReduced(prefs.reduceMotion, osReduced));
     document.documentElement.lang = prefs.language;
-  }, [prefs.largeText, prefs.language]);
+  }, [prefs.largeText, prefs.reduceMotion, prefs.language, osReduced]);
 
   const value = useMemo<AppValue>(
     () => ({

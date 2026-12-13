@@ -90,10 +90,34 @@ export const Skeleton = ({ className }: { className?: string }) => <div classNam
 
 export function LoadingCards() {
   return (
-    <div role="status" aria-label="Loading air quality data" className="grid gap-4 md:grid-cols-4">
-      <Skeleton className="h-72 md:col-span-4" />
-      {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)}
-      <Skeleton className="h-64 md:col-span-4" />
+    <div aria-busy="true" className="space-y-4">
+      <p role="status" className="sr-only">Loading air quality data</p>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Skeleton className="h-72 md:col-span-2" />
+      </div>
+      <div className="grid grid-cols-1 gap-4 min-[26rem]:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)}
+      </div>
+      <Skeleton className="h-72" />
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Skeleton className="h-64" />
+        <Skeleton className="h-64" />
+      </div>
+    </div>
+  );
+}
+
+export function PageSkeleton() {
+  return (
+    <div aria-busy="true" className="mx-auto w-full max-w-6xl space-y-4 p-4 lg:p-8">
+      <p role="status" className="sr-only">Loading page</p>
+      <Skeleton className="h-9 w-56" />
+      <Skeleton className="h-4 w-80 max-w-full" />
+      <Skeleton className="h-72" />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Skeleton className="h-40" />
+        <Skeleton className="h-40" />
+      </div>
     </div>
   );
 }

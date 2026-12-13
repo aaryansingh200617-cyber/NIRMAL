@@ -82,6 +82,23 @@ select {
   z-index: 0;
 }
 
+@keyframes page-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.page-enter {
+  animation: page-fade-in 200ms ease-out;
+}
+
+.card-hover {
+  transition: box-shadow 180ms ease-out, border-color 180ms ease-out;
+}
+
+.card-hover:hover {
+  box-shadow: 0 4px 12px rgb(38 59 52 / 0.08), 0 10px 26px rgb(38 59 52 / 0.08);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -90,4 +107,12 @@ select {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
 }

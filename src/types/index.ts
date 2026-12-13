@@ -144,6 +144,8 @@ export interface Preferences {
   /** null = automatic (CPCB in India, US AQI elsewhere). */
   standard: AqiStandard | null;
   largeText: boolean;
+  /** null/undefined = follow OS prefers-reduced-motion; true = always reduce; false = allow motion. */
+  reduceMotion?: boolean | null;
   alertsEnabled: boolean;
   alertThreshold: number;
   location: GeoLocation | null;

@@ -18,7 +18,7 @@ import {
   useOnlineStatus,
 } from '../../utils/pwa';
 import { cn } from '@/utils/cn';
-import { Disclaimer, EmptyState, Notice, Skeleton } from '../common';
+import { Disclaimer, EmptyState, Notice, PageSkeleton } from '../common';
 import { LocationPicker, LocationSearch } from '../common/Location';
 import { Button } from '../ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from '../ui/dialog';
@@ -351,15 +351,10 @@ export default function AppLayout() {
           className="mx-auto w-full max-w-6xl flex-1 p-3 pb-44 sm:p-4 sm:pb-44 lg:p-8 lg:pb-10"
         >
           {syncError && <Notice tone="warning" className="mb-4">{syncError}</Notice>}
-          <Suspense
-            fallback={
-              <div role="status" aria-label="Loading page" className="space-y-4">
-                <Skeleton className="h-10 w-1/3" />
-                <Skeleton className="h-72" />
-              </div>
-            }
-          >
-            <Outlet />
+          <Suspense fallback={<PageSkeleton />}>
+            <div key={pathname} className="page-enter space-y-4">
+              <Outlet />
+            </div>
           </Suspense>
           <Disclaimer className="mt-8 text-center lg:hidden" />
           <p className="mt-6 text-center text-xs text-muted">
