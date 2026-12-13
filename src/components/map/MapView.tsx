@@ -1,9 +1,10 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { MapPin } from 'lucide-react';
+import { MapPin, WifiOff } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import type { AqiReading } from '../../types';
+import { useOnlineStatus } from '../../utils/pwa';
 import { cn } from '@/utils/cn';
 
 export interface MapPoint {
@@ -87,6 +88,12 @@ export default function MapView({
   onCenterChange?: (lat: number, lon: number) => void;
 }) {
   const [moving, setMoving] = useState(false);
+  const [tileError, setTileError] = useState(false);
+  const online = useOnlineStatus();
+
+  useEffect(() => {
+    if (online) setTileError(false);
+  }, [online]);
 
   return (
     <div
@@ -94,6 +101,15 @@ export default function MapView({
       role="region"
       aria-label="Air quality map. Move the map to check AQI at the center pin."
     >
+      {(!online || tileError) && (
+        <div
+          role="status"
+          className="absolute inset-x-3 top-3 z-[600] flex items-center gap-2 rounded-xl border border-warning bg-warning-soft/95 px-3 py-2 text-xs font-medium text-ink shadow"
+        >
+          <WifiOff className="size-4 shrink-0" aria-hidden />
+          <span>Map tiles unavailable offline — OpenStreetMap tiles are not cached.</span>
+        </div>
+      )}
       <MapContainer
         center={center}
         zoom={zoom}
@@ -105,6 +121,7 @@ export default function MapView({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           maxZoom={19}
+          eventHandlers={{ tileerror: () => setTileError(true) }}
         />
         <Recenter lat={center[0]} lon={center[1]} zoom={zoom} />
         {(centerPin || onCenterChange) && (

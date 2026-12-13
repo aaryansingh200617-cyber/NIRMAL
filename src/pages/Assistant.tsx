@@ -17,6 +17,7 @@ import { buildAdvisorInput } from '../utils/aiInput';
 import { CATEGORIES, STANDARD_SHORT } from '../utils/aqi/categories';
 import { fmtDateTime, staleBannerMessage, uid } from '../utils/format';
 import { guideReply } from '../utils/guide';
+import { useOnlineStatus } from '../utils/pwa';
 
 interface Recognition {
   lang: string;
@@ -43,6 +44,7 @@ export default function Assistant() {
   const recognition = useRef<Recognition | null>(null);
   const log = useRef<HTMLDivElement>(null);
   const lang = prefs.language;
+  const online = useOnlineStatus();
 
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [data.chat.length, busy]);
   useEffect(() => () => recognition.current?.stop(), []);
@@ -170,13 +172,18 @@ export default function Assistant() {
           {busy && <p className="flex items-center gap-2 text-sm text-muted" role="status"><Loader2 className="size-4 animate-spin" />{t('chat.thinking')}</p>}
         </div>
         <div className="border-t border-line p-3">
+          {!online && (
+            <p role="status" className="mb-2 rounded-xl border border-warning bg-warning-soft px-3 py-1.5 text-xs text-ink">
+              You are offline — live AI answers and city lookups require a connection.
+            </p>
+          )}
           <div className="mb-2 flex gap-2 overflow-x-auto pb-1" aria-label="Suggested questions" role="group">
-            {suggestions.map((s) => <Button key={s} variant="secondary" size="sm" className="shrink-0" disabled={busy} onClick={() => void send(s)}>{s}</Button>)}
+            {suggestions.map((s) => <Button key={s} variant="secondary" size="sm" className="shrink-0" disabled={busy || !online} onClick={() => void send(s)}>{s}</Button>)}
           </div>
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void send(text); }}>
-            <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={t('chat.placeholder')} aria-label={t('chat.placeholder')} maxLength={800} className="rounded-full" />
-            {SpeechCtor() && <Button variant={listening ? 'danger' : 'outline'} size="icon" aria-label={t('chat.voice')} aria-pressed={listening} onClick={toggleVoice}><Mic /></Button>}
-            <Button type="submit" size="icon" aria-label={t('chat.send')} disabled={busy || !text.trim()}><Send /></Button>
+            <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={t('chat.placeholder')} aria-label={t('chat.placeholder')} maxLength={800} className="rounded-full" disabled={!online} />
+            {SpeechCtor() && <Button variant={listening ? 'danger' : 'outline'} size="icon" aria-label={t('chat.voice')} aria-pressed={listening} onClick={toggleVoice} disabled={!online}><Mic /></Button>}
+            <Button type="submit" size="icon" aria-label={t('chat.send')} disabled={busy || !text.trim() || !online}><Send /></Button>
           </form>
           {listening && <p className="mt-1 text-xs text-muted" role="status">Listening… your browser may send audio to its speech service.</p>}
           {voiceError && <p role="alert" className="mt-1 text-xs text-danger-ink">{voiceError}</p>}

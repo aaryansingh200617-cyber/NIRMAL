@@ -1,14 +1,22 @@
 import {
   Bell, BookOpen, CalendarCheck, FlaskConical, Home, House, Leaf, Map,
-  MapPin, Menu, MoreHorizontal, RefreshCw, Settings, Type, Users, Wind, X,
+  MapPin, Menu, MoreHorizontal, RefreshCw, Settings, Type, Users, WifiOff, Wind, X,
   type LucideIcon,
 } from 'lucide-react';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useReducer, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { useEnvironment } from '../../context/EnvironmentContext';
 import type { StringKey } from '../../i18n';
 import { fmtDateTime } from '../../utils/format';
+import {
+  applyServiceWorkerUpdate,
+  initialUpdateState,
+  reduceUpdatePrompt,
+  shouldShowUpdatePrompt,
+  subscribeSwUpdate,
+  useOnlineStatus,
+} from '../../utils/pwa';
 import { cn } from '@/utils/cn';
 import { Disclaimer, EmptyState, Notice, Skeleton } from '../common';
 import { LocationPicker, LocationSearch } from '../common/Location';
@@ -125,6 +133,7 @@ function TopBar({
 }) {
   const { prefs, setPrefs } = useApp();
   const { location, setLocation, refresh, loading } = useEnvironment();
+  const online = useOnlineStatus();
   const [open, setOpen] = useState(false);
   const choose = (l: Parameters<typeof setLocation>[0]) => { setLocation(l); setOpen(false); };
 
@@ -189,9 +198,10 @@ function TopBar({
           variant="ghost"
           size="icon"
           className="shrink-0"
-          aria-label="Refresh data"
+          aria-label={online ? 'Refresh data' : 'Refresh unavailable offline'}
+          title={online ? 'Refresh data' : 'Unavailable offline'}
           onClick={refresh}
-          disabled={!location}
+          disabled={!location || !online}
         >
           <RefreshCw className={loading ? 'animate-spin' : ''} />
         </Button>
@@ -223,6 +233,10 @@ export default function AppLayout() {
   const [more, setMore] = useState(false);
   const [navHidden, setNavHidden] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const online = useOnlineStatus();
+  const [updateState, dispatchUpdate] = useReducer(reduceUpdatePrompt, undefined, initialUpdateState);
+
+  useEffect(() => subscribeSwUpdate(() => dispatchUpdate({ type: 'UPDATE_FOUND' })), []);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -277,6 +291,44 @@ export default function AppLayout() {
           onDesktopToggle={() => setNavHidden((v) => !v)}
           onMobileOpen={() => setMobileMenuOpen(true)}
         />
+
+        {/* Offline banner */}
+        {!online && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-center gap-2 border-b border-warning bg-warning-soft px-4 py-2 text-center text-sm"
+          >
+            <WifiOff className="size-4 shrink-0" aria-hidden />
+            <strong>You are offline.</strong> Showing the last saved reading only; live updates and search are disabled.
+          </div>
+        )}
+
+        {/* Service worker update prompt */}
+        {shouldShowUpdatePrompt(updateState) && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-center gap-3 border-b border-line bg-mint px-4 py-2 text-center text-sm text-primary-dark"
+          >
+            <span>A new version is available.</span>
+            <button
+              type="button"
+              className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white hover:bg-primary-dark"
+              onClick={() => {
+                dispatchUpdate({ type: 'APPLIED' });
+                applyServiceWorkerUpdate();
+              }}
+            >
+              Reload
+            </button>
+            <button
+              type="button"
+              className="text-xs font-medium underline"
+              onClick={() => dispatchUpdate({ type: 'DISMISS' })}
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         {/* Demo banner */}
         {demo && (

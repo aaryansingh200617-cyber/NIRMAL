@@ -22,6 +22,7 @@ import { buildAdvisorInput } from '../../utils/aiInput';
 import { CATEGORIES, STANDARD_SHORT } from '../../utils/aqi/categories';
 import { fmtDateTime, staleBannerMessage, uid } from '../../utils/format';
 import { guideReply } from '../../utils/guide';
+import { useOnlineStatus } from '../../utils/pwa';
 import { cn } from '../../utils/cn';
 
 /* ------------------------------------------------------------------ types */
@@ -54,6 +55,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
   const recognition = useRef<Recognition | null>(null);
   const log = useRef<HTMLDivElement>(null);
   const lang = prefs.language;
+  const online = useOnlineStatus();
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
@@ -301,6 +303,11 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 
       {/* ── Input area ── */}
       <div className="shrink-0 border-t border-line p-3">
+        {!online && (
+          <p role="status" className="mb-2 rounded-xl border border-warning bg-warning-soft px-3 py-1.5 text-xs text-ink">
+            You are offline — AI chat requires a connection.
+          </p>
+        )}
         <div
           className="mb-2 flex gap-1.5 overflow-x-auto pb-1"
           aria-label="Suggested questions"
@@ -311,7 +318,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
               key={s}
               type="button"
               className="shrink-0 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink transition-colors hover:bg-bg disabled:opacity-50"
-              disabled={busy}
+              disabled={busy || !online}
               onClick={() => void send(s)}
             >
               {s}
@@ -332,6 +339,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
             aria-label={t('chat.placeholder')}
             maxLength={800}
             className="min-w-0 flex-1 rounded-full text-sm"
+            disabled={!online}
           />
           {SpeechCtor() && (
             <Button
@@ -342,6 +350,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
               aria-label={t('chat.voice')}
               aria-pressed={listening}
               onClick={toggleVoice}
+              disabled={!online}
             >
               <Mic />
             </Button>
@@ -351,7 +360,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
             size="icon"
             className="shrink-0"
             aria-label={t('chat.send')}
-            disabled={busy || !text.trim()}
+            disabled={busy || !text.trim() || !online}
           >
             <Send />
           </Button>

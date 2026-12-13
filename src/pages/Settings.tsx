@@ -1,4 +1,4 @@
-import { Download, Trash2 } from 'lucide-react';
+import { Download, Smartphone, Trash2 } from 'lucide-react';
 import { PageHeader } from '../components/common';
 import { LocationPicker } from '../components/common/Location';
 import { AlertFields, ProfileFields, StandardField } from '../components/common/ProfileFields';
@@ -9,10 +9,12 @@ import { Switch } from '../components/ui/form';
 import { useApp } from '../context/AppContext';
 import { useEnvironment } from '../context/EnvironmentContext';
 import { aiConfigured } from '../services/gemini';
+import { useInstallPrompt } from '../utils/pwa';
 
 export default function Settings() {
   const { prefs, setPrefs, demo, setDemo, data, resetData } = useApp();
   const { location, setLocation } = useEnvironment();
+  const { canInstall, isIos, install } = useInstallPrompt();
 
   function exportData() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -41,6 +43,24 @@ export default function Settings() {
             <CardTitle>Demo mode</CardTitle>
             <Switch label="Use sample data" hint="Illustrative, not live. Your own data is kept separately." checked={demo} onChange={setDemo} />
           </Card>
+          {(canInstall || isIos) && (
+            <Card>
+              <CardTitle icon={<Smartphone />}>Install app</CardTitle>
+              {canInstall ? (
+                <div className="space-y-2 text-sm">
+                  <p className="text-muted">Install NIRMAL on your device for quick access and offline shell support.</p>
+                  <Button onClick={() => void install()}>
+                    <Smartphone className="size-4" aria-hidden />
+                    Install app
+                  </Button>
+                </div>
+              ) : (
+                <p className="text-sm text-muted">
+                  On iPhone or iPad, tap the <strong>Share</strong> button in Safari and choose <strong>Add to Home Screen</strong>.
+                </p>
+              )}
+            </Card>
+          )}
         </div>
         <Card><CardTitle>Location</CardTitle><p className="mb-3 text-sm">Current: <strong>{location ? `${location.name}${location.region ? `, ${location.region}` : ''}` : 'not set'}</strong></p><LocationPicker onSelect={setLocation} /></Card>
         <Card>

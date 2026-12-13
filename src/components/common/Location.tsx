@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from 'react';
 import { CITIES } from '../../data/cities';
 import { detectLocation, searchLocations } from '../../services/geolocation';
 import type { GeoLocation } from '../../types';
+import { useOnlineStatus } from '../../utils/pwa';
 import { cn } from '@/utils/cn';
 import { Button } from '../ui/button';
 import { Input } from '../ui/form';
@@ -77,13 +78,19 @@ export function LocationSearch({ onSelect, placeholder = 'Search city or localit
 export function LocationPicker({ onSelect }: { onSelect: (l: GeoLocation) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const online = useOnlineStatus();
   return (
     <div className="space-y-4">
       <div className="rounded-2xl bg-mint/60 p-4 text-sm">
         <p className="font-semibold">Why we ask for your location</p>
         <p className="mt-1">It is used to find nearby air quality stations and local weather. It is rounded to about 1 km, saved with your preferences, and sent to the data services. The AI receives only a place name. You can skip this and search instead.</p>
       </div>
-      <Button disabled={busy} onClick={() => { setBusy(true); setError(null); detectLocation().then(onSelect).catch((e: Error) => setError(e.message)).finally(() => setBusy(false)); }}>
+      {!online && (
+        <p role="status" className="rounded-xl border border-warning bg-warning-soft px-3 py-2 text-xs font-medium text-ink">
+          You are offline — city search and live location updates require an internet connection.
+        </p>
+      )}
+      <Button disabled={busy || !online} onClick={() => { setBusy(true); setError(null); detectLocation().then(onSelect).catch((e: Error) => setError(e.message)).finally(() => setBusy(false)); }}>
         {busy ? <Loader2 className="animate-spin" /> : <LocateFixed />}Use my location
       </Button>
       {error && <p role="alert" className="text-sm text-danger-ink">{error}</p>}
