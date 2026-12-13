@@ -1,11 +1,21 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath } from 'node:url';
 
+function htmlSiteUrlFallback(): Plugin {
+  return {
+    name: 'html-site-url-fallback',
+    transformIndexHtml(html) {
+      const url = (process.env.VITE_SITE_URL ?? '').replace(/\/$/, '');
+      return html.replace(/%VITE_SITE_URL%/g, url);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), htmlSiteUrlFallback()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: {
     port: 5173,

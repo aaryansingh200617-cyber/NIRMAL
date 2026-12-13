@@ -1,6 +1,6 @@
-import { Component, lazy, Suspense, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
-import AppLayout from './components/layout/AppLayout';
+import AppLayout, { Logo } from './components/layout/AppLayout';
 import { AppProvider } from './context/AppContext';
 import { EnvironmentProvider } from './context/EnvironmentContext';
 
@@ -32,12 +32,49 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 
-const NotFound = () => (
-  <main className="mx-auto max-w-md p-8 text-center">
-    <h1 className="text-2xl">Page not found</h1>
-    <Link to="/app" className="mt-3 inline-block font-medium text-primary-dark underline">Go to your dashboard</Link>
-  </main>
-);
+function NotFound() {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    document.title = 'Page not found · NIRMAL';
+    headingRef.current?.focus();
+    const meta = document.createElement('meta');
+    meta.name = 'robots';
+    meta.content = 'noindex';
+    document.head.appendChild(meta);
+    return () => {
+      document.head.removeChild(meta);
+    };
+  }, []);
+
+  return (
+    <main className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center p-6 text-center">
+      <Logo className="mb-6" />
+      <svg viewBox="0 0 180 100" className="mb-4 w-44 text-primary" fill="none" aria-hidden="true">
+        <circle cx="90" cy="50" r="42" fill="#DDF4E8" />
+        <path d="M58 58C68 38 112 38 122 58" stroke="#16845B" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="90" cy="34" r="5" fill="#16845B" />
+      </svg>
+      <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold outline-none">
+        We couldn’t find that page
+      </h1>
+      <p className="mt-2 text-sm text-muted">
+        The link may have moved, or the address might be mistyped.
+      </p>
+      <nav aria-label="Helpful links" className="mt-6 flex flex-wrap justify-center gap-3 text-sm font-medium">
+        <Link to="/app" className="rounded-full bg-primary px-5 py-2.5 text-white hover:bg-primary-dark">
+          Go to dashboard
+        </Link>
+        <Link to="/app/air" className="rounded-full border border-line bg-surface px-5 py-2.5 text-ink hover:bg-bg">
+          Air Quality
+        </Link>
+        <Link to="/" className="rounded-full border border-line bg-surface px-5 py-2.5 text-ink hover:bg-bg">
+          Landing page
+        </Link>
+      </nav>
+    </main>
+  );
+}
 
 export default function App() {
   return (

@@ -18,7 +18,7 @@ import { AiAssistantFab } from '../ai/AiAssistantFab';
 
 export const Logo = ({ to = '/', className }: { to?: string; className?: string }) => (
   <Link to={to} className={cn('flex items-center gap-2.5 text-lg font-bold tracking-tight', className)}>
-    <img src="/nirmal-logo.png" alt="NIRMAL logo" className="size-10 shrink-0 object-contain" />
+    <img src="/brand/logo-mark.svg" alt="" aria-hidden="true" className="size-9 shrink-0 object-contain" />
     <span>NIRMAL</span>
   </Link>
 );
@@ -158,7 +158,7 @@ function TopBar({
       {/* Logo — mobile, or desktop when sidebar is hidden */}
       <div className={cn('shrink-0', !navHidden && 'lg:hidden')}>
         <Link to="/" aria-label="NIRMAL home" className="flex items-center gap-1.5 font-bold">
-          <img src="/nirmal-logo.png" alt="NIRMAL logo" className="size-8 shrink-0 object-contain sm:size-9" />
+          <img src="/brand/logo-mark.svg" alt="NIRMAL" className="size-8 shrink-0 object-contain sm:size-9" />
           {navHidden && <span className="hidden lg:inline">NIRMAL</span>}
         </Link>
       </div>

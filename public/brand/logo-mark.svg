@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#DDF4E8"/>
+  <!-- Left lung/leaf lobe -->
+  <path
+    d="M30 16C20 18 13 27 13 38C13 45.5 18.5 50 25.5 50C28.5 50 30 48 30 45V24"
+    stroke="#16845B"
+    stroke-width="4.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Right lung/leaf lobe -->
+  <path
+    d="M34 16C44 18 51 27 51 38C51 45.5 45.5 50 38.5 50C35.5 50 34 48 34 45V24"
+    stroke="#0F6444"
+    stroke-width="4.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Air dot -->
+  <circle cx="32" cy="13" r="3.5" fill="#16845B"/>
+</svg>
