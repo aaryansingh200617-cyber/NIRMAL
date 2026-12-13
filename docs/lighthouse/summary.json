@@ -1,0 +1,46 @@
+[
+  {
+    "name": "landing-mobile",
+    "url": "http://127.0.0.1:4175/",
+    "preset": "mobile",
+    "lighthouseVersion": "13.8.0",
+    "fetchTime": "2026-12-13T11:14:25.531Z",
+    "performance": 47,
+    "accessibility": 96,
+    "bestPractices": 100,
+    "seo": 100
+  },
+  {
+    "name": "landing-desktop",
+    "url": "http://127.0.0.1:4175/",
+    "preset": "desktop",
+    "lighthouseVersion": "13.8.0",
+    "fetchTime": "2026-12-13T11:15:45.845Z",
+    "performance": 66,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100
+  },
+  {
+    "name": "app-mobile",
+    "url": "http://127.0.0.1:4175/app?demo=1",
+    "preset": "mobile",
+    "lighthouseVersion": "13.8.0",
+    "fetchTime": "2026-12-13T11:17:07.323Z",
+    "performance": 43,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100
+  },
+  {
+    "name": "app-desktop",
+    "url": "http://127.0.0.1:4175/app?demo=1",
+    "preset": "desktop",
+    "lighthouseVersion": "13.8.0",
+    "fetchTime": "2026-12-13T11:17:44.154Z",
+    "performance": 75,
+    "accessibility": 100,
+    "bestPractices": 100,
+    "seo": 100
+  }
+]

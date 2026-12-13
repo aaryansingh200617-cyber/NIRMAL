@@ -178,7 +178,7 @@ function TopBar({
           <Button
             variant="outline"
             className="min-w-0 max-w-[7rem] justify-start min-[380px]:max-w-[11rem] sm:max-w-[14rem]"
-            aria-label={`Location: ${location?.name ?? 'not set'}. Change location`}
+            aria-label={location ? `${location.name}, change location` : 'Set location'}
           >
             <MapPin className="shrink-0" />
             <span className="truncate">{location?.name ?? 'Set location'}</span>
@@ -386,6 +386,7 @@ export default function AppLayout() {
       <aside
         aria-label="Mobile navigation"
         aria-hidden={!mobileMenuOpen}
+        inert={!mobileMenuOpen || undefined}
         className={cn(
           'fixed inset-y-0 left-0 z-[1060] flex w-[min(18.5rem,85vw)] flex-col gap-4 overflow-y-auto border-r border-line bg-surface p-4 shadow-2xl transition-transform duration-300 ease-in-out lg:hidden',
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none',

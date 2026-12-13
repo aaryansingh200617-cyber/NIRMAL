@@ -405,6 +405,7 @@ export function AiAssistantFab() {
         aria-label="AI Assistant"
         aria-modal={open}
         aria-hidden={!open}
+        inert={!open || undefined}
         className={cn(
           'fixed z-[960] flex flex-col border border-line bg-surface shadow-card',
           'transition-all duration-300 ease-in-out',

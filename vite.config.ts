@@ -11,6 +11,11 @@ function htmlSiteUrlFallback(): Plugin {
     name: 'html-site-url-fallback',
     transformIndexHtml(html) {
       const url = (process.env.VITE_SITE_URL ?? '').replace(/\/$/, '');
+      if (!url) {
+        return html
+          .replace(/<link rel="canonical"[^>]*>\s*/i, '')
+          .replace(/%VITE_SITE_URL%/g, '');
+      }
       return html.replace(/%VITE_SITE_URL%/g, url);
     },
   };

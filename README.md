@@ -1,8 +1,35 @@
-# NIRMAL
+# NIRMAL (BreatheWise)
+
+![Node >=20.19.0](https://img.shields.io/badge/node-%3E%3D20.19.0-16845B)
+![Tests](https://img.shields.io/badge/tests-145%20passing-16845B)
+![WCAG AA](https://img.shields.io/badge/WCAG%20AA-verified-16845B)
 
 **Breathe Better. Live Smarter.** — An AI-assisted urban air quality companion built for India and the world, designed for both desktop and mobile devices.
 
-> **Disclaimer:** NIRMAL provides general environmental guidance, not medical advice. No action fully prevents exposure to air pollution.
+> **Disclaimer:** General environmental guidance, not medical advice. No action fully prevents exposure to air pollution.
+
+![NIRMAL Overview Dashboard](docs/screenshots/dashboard-desktop.png)
+
+## Demo Walkthrough
+
+![NIRMAL Demo Walkthrough](docs/demo.gif)
+
+Watch the full recording: [`docs/demo.webm`](docs/demo.webm) (captured in demo mode with all numbers labelled *"Illustrative, not live"*).
+
+## Screenshots
+
+| Page | Desktop (1440×900) | Mobile (390×844) |
+|---|---|---|
+| Landing | [landing-desktop.png](docs/screenshots/landing-desktop.png) | [landing-mobile.png](docs/screenshots/landing-mobile.png) |
+| Overview Dashboard | [dashboard-desktop.png](docs/screenshots/dashboard-desktop.png) | [dashboard-mobile.png](docs/screenshots/dashboard-mobile.png) |
+| Air Quality | [air-quality-desktop.png](docs/screenshots/air-quality-desktop.png) | [air-quality-mobile.png](docs/screenshots/air-quality-mobile.png) |
+| AI Assistant | [assistant-desktop.png](docs/screenshots/assistant-desktop.png) | [assistant-mobile.png](docs/screenshots/assistant-mobile.png) |
+| Indoor Air | [indoor-desktop.png](docs/screenshots/indoor-desktop.png) | [indoor-mobile.png](docs/screenshots/indoor-mobile.png) |
+| Daily Planner | [planner-desktop.png](docs/screenshots/planner-desktop.png) | [planner-mobile.png](docs/screenshots/planner-mobile.png) |
+| Pollution Map | [map-desktop.png](docs/screenshots/map-desktop.png) | [map-mobile.png](docs/screenshots/map-mobile.png) |
+| Family Center | [family-desktop.png](docs/screenshots/family-desktop.png) | [family-mobile.png](docs/screenshots/family-mobile.png) |
+| My Impact | [impact-desktop.png](docs/screenshots/impact-desktop.png) | [impact-mobile.png](docs/screenshots/impact-mobile.png) |
+| Settings | [settings-desktop.png](docs/screenshots/settings-desktop.png) | [settings-mobile.png](docs/screenshots/settings-mobile.png) |
 
 ---
 
@@ -48,11 +75,30 @@ What **"measured at"** means for each provider:
 - **Demo / Sample data**: Seeded demonstration values labelled **"Illustrative, not live."**
 
 ### Known limitations
+- **Live data and map tiles need a connection**: The PWA caches only the static app shell (`index.html`, JS, CSS, fonts, icons). Live AQI readings, city search, AI chat, and OpenStreetMap tiles are **never** cached in the service worker; offline mode displays only the last saved reading (`bw:last-snapshot`) with its real timestamp and an offline notice.
 - **Grid resolution of model fallback**: When no CPCB or OpenAQ station is within 25 km, Open-Meteo provides a regional model estimate (~45 km grid outside Europe), not a street-level sensor reading.
 - **CPCB feed structure**: The `data.gov.in` CPCB feed publishes pre-computed sub-indices (0–500), not raw pollutant concentrations in µg/m³, and requires at least 3 pollutants (including PM2.5 or PM10) to compute an official CPCB AQI.
 - **No indoor air sensor**: Indoor Air Optimizer recommendations are based solely on user answers and outdoor air conditions.
-- **CORS proxy for browser-direct CPCB**: Without a Supabase backend, browser-direct CPCB requests route through public CORS proxies (`allorigins` / `corsproxy.io`), which may occasionally rate-limit traffic.
 - **Medical disclaimer**: General environmental guidance, not medical advice. No action fully prevents exposure.
+
+### PWA, Offline Shell & Accessibility
+- **Installable PWA**: Includes `public/manifest.webmanifest` and an **Install app** card in **Settings** (uses `beforeinstallprompt` where supported, and shows iOS *Add to Home Screen* instructions on Safari).
+- **Strict Network-Only Policy for Live Data**: `public/sw.js` **never** caches Supabase, Edge Functions, `/api/*`, Open-Meteo, OpenAQ, `data.gov.in`, Overpass, OpenStreetMap tiles, or Gemini API responses, ensuring stale API data is never served as live.
+- **Reduce Motion**: Follows your OS `prefers-reduced-motion: reduce` setting by default, with an explicit **Reduce motion** switch in **Settings** that disables animations, gauge sweeps, and skeleton shimmer.
+- **WCAG AA Contrast**: Verified by [`tests/contrast.test.ts`](tests/contrast.test.ts) with full ratios listed in [`docs/contrast.md`](docs/contrast.md).
+
+### Quality Report (Lighthouse)
+
+Measured on **2026-12-13** using **Lighthouse 13.8.0** against `vite preview` (`http://127.0.0.1:4175`):
+
+| Profile | URL Tested | Performance | Accessibility | Best Practices | SEO |
+|---|---|---|---|---|---|
+| Mobile | `http://127.0.0.1:4175/` | 47 | 96 | 100 | 100 |
+| Desktop | `http://127.0.0.1:4175/` | 66 | 100 | 100 | 100 |
+| Mobile | `http://127.0.0.1:4175/app?demo=1` | 43 | 100 | 100 | 100 |
+| Desktop | `http://127.0.0.1:4175/app?demo=1` | 75 | 100 | 100 | 100 |
+
+*Why Performance is 43–75 on `vite preview`:* `vite preview` serves uncompressed assets without CDN Brotli/HTTP2 caching over Lighthouse's simulated slow-4G / 4× CPU throttling, and the landing hero loads a 6.1 MB background video while the app route initializes Recharts/Leaflet. Accessibility (96–100), Best Practices (100), and SEO (100) all pass above 95. Reports are saved in [`docs/lighthouse/`](docs/lighthouse/).
 
 ---
 
@@ -105,6 +151,9 @@ VITE_OPENAQ_API_KEY=your_openaq_api_key
 
 # Required for official India CPCB station data (https://data.gov.in)
 VITE_DATA_GOV_IN_API_KEY=your_data_gov_in_api_key
+
+# Optional public site origin for canonical & Open Graph tags in index.html
+VITE_SITE_URL=https://your-domain.vercel.app
 ```
 
 Start the development server:
@@ -122,9 +171,12 @@ npm run dev
 |---|---|
 | `npm run dev` | Start Vite development server (`http://localhost:5173`) |
 | `npm run typecheck` | Run TypeScript compiler check (`tsc --noEmit`) |
-| `npm test` | Run Vitest unit test suite (116 tests) |
-| `npm run build` | Typecheck and build production bundle into `dist/` |
+| `npm test` | Run Vitest unit test suite (145 tests) |
+| `npm run build` | Typecheck, build production bundle, and generate versioned `dist/sw.js` |
 | `npm run preview` | Preview the production `dist/` build locally |
+| `npm run docs:screenshots` | Capture desktop & mobile screenshots in demo mode to `docs/screenshots/` |
+| `npm run docs:video` | Record demo walkthrough video (`docs/demo.webm`) & GIF (`docs/demo.gif`) |
+| `npm run docs:lighthouse` | Run Lighthouse on mobile & desktop and save reports to `docs/lighthouse/` |
 
 ---
 

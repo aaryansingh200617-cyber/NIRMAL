@@ -104,8 +104,8 @@ function LivePreview() {
   if (!snapshot?.reading) return <Skeleton className="h-80 w-full bg-white/15" />;
   const r = snapshot.reading;
   return (
-    <div className="relative flex flex-col items-center gap-3 rounded-3xl border border-white/20 bg-black/25 p-5 text-center text-white shadow-2xl backdrop-blur-md sm:p-6">
-      <p className="self-start text-sm font-semibold text-white/95">
+    <div className="relative flex flex-col items-center gap-3 rounded-3xl border border-white/25 bg-ink/80 p-5 text-center text-white shadow-2xl backdrop-blur-md sm:p-6">
+      <p className="self-start text-sm font-semibold text-white">
         <MapPin className="mr-1 inline size-4 text-emerald-300" aria-hidden />
         New Delhi {r.illustrative ? '· sample preview' : '· live preview'}
       </p>
@@ -116,12 +116,12 @@ function LivePreview() {
       )}
       <HeroGauge reading={r} />
       {r.category && <CategoryBadge category={r.category} className="shadow-md" />}
-      <p className="text-sm text-white/85">{r.category?.meaning}</p>
+      <p className="text-sm text-white/95">{r.category?.meaning}</p>
       <ReadingMeta
         reading={r}
         timeZone="Asia/Kolkata"
         units="index points"
-        className="justify-center text-white/75 [&>span:first-child]:bg-white/20 [&>span:first-child]:text-white"
+        className="justify-center text-white/90 [&>span:first-child]:bg-white/20 [&>span:first-child]:text-white [&_span]:text-white/90"
       />
     </div>
   );
@@ -176,6 +176,7 @@ export default function Landing() {
           loop
           muted
           playsInline
+          preload="metadata"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover"
           aria-hidden="true"
         >
